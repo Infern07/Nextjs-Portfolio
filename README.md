@@ -1,76 +1,25 @@
-# Portfolio Website
+# Jay Pandya — Portfolio (chess edition)
 
-A modern, animated portfolio website built with Next.js, TypeScript, Tailwind CSS, and GSAP.
+Day one → one day. A pawn's walk up the board, built with Next.js 14, three.js (React Three Fiber), GSAP and Lenis.
 
-## Features
+## Run it
 
-- 🎨 Dark mode by default with toggle functionality
-- ✨ Smooth GSAP animations
-- 📱 Fully responsive design
-- 🚀 Built with Next.js 14 and TypeScript
-- 🎭 Beautiful typography with serif and sans-serif fonts
-
-## Getting Started
-
-1. Install dependencies:
 ```bash
 npm install
-```
-
-2. Add your profile image:
-   - Place your profile image at `public/profile.jpg`
-   - Recommended size: 800x800px or larger
-
-3. Update your resume:
-   - Place your resume PDF at `public/resume.pdf`
-
-4. Customize the content:
-   - Edit `components/Hero.tsx` to update your introduction
-   - Update social media links in `components/Footer.tsx`
-   - Modify `app/layout.tsx` to change the site title and metadata
-
-5. Run the development server:
-```bash
 npm run dev
 ```
 
-6. Open [http://localhost:3000](http://localhost:3000) in your browser.
+## How it's put together
 
-## Project Structure
+| Section | File | What it does |
+| --- | --- | --- |
+| Intro | `components/chess/Intro.tsx` | GSAP timeline: board draws → collapses to a pawn → pawn runs e4–e8 → promotion flash, pawn morphs to queen → J → name. Plays on every load (refresh included), skippable, off for reduced motion. Speed: `t.timeScale(...)`. |
+| Hero (showroom) | `components/chess/Showroom.tsx` + `components/three/ShowroomScene.tsx` | Pinned 3D room. Scroll moves the camera between four marble pieces; copy for each stop lives in `SHOWROOM_STOPS` in `lib/content.ts`. |
+| Opening (about) | `components/chess/About.tsx` | Magazine cover layout, duotone photo. |
+| Middlegame (experience) | `components/chess/Experience.tsx` | Annotated move list (`MOVES`). |
+| Analysis (projects) | `components/chess/Projects.tsx` | Engine candidate lines with an eval bar (`LINES`). |
+| Anatomy (skills) | `components/chess/Skills.tsx` + `components/three/RookScene.tsx` | Exploded rook, one layer per part of the stack (`ROOK_LAYERS`). |
+| Promotion (contact) | `components/chess/Contact.tsx` | Hover a promotion and the pawn morphs into it; each one opens an email with its own subject. |
 
-```
-├── app/
-│   ├── globals.css      # Global styles and Tailwind directives
-│   ├── layout.tsx       # Root layout with fonts
-│   └── page.tsx         # Main page
-├── components/
-│   ├── Header.tsx       # Header with navigation and dark mode toggle
-│   ├── Hero.tsx         # Main hero section with profile and intro
-│   └── Footer.tsx       # Footer with social media icons
-├── lib/
-│   └── utils.ts         # Utility functions (cn helper)
-└── public/              # Static assets (images, PDFs)
-```
-
-## Customization
-
-### Colors
-Edit `app/globals.css` to change the color scheme.
-
-### Fonts
-Modify `app/layout.tsx` to use different Google Fonts.
-
-### Animations
-Adjust GSAP animations in each component's `useEffect` hook.
-
-## Build for Production
-
-```bash
-npm run build
-npm start
-```
-
-## License
-
-MIT
+All the words live in `lib/content.ts`. The 3D pieces are lathed from 2D profiles in `components/three/geometry.ts` (no model files to load). Shared scroll state for the 3D scenes is in `lib/store.ts`.
 
