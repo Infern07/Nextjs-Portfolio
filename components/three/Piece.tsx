@@ -3,32 +3,71 @@
 import { useMemo } from "react";
 import * as THREE from "three";
 import { PROFILES, latheFromProfile, marbleTexture } from "./geometry";
+import { getTier } from "@/lib/perf";
 
 export type PieceKind = "pawn" | "bishop" | "queen" | "king" | "rook";
 export type Finish = "bone" | "oxblood";
 
+/**
+ * One material per finish, shared by every piece on the page.
+ * Low-tier devices get MeshStandardMaterial: clearcoat + sheen roughly double
+ * the fragment cost and phones feel it.
+ */
+const materialCache = new Map<Finish, THREE.Material>();
+
+function makeFinish(finish: Finish): THREE.Material {
+  const low = getTier() === "low";
+  if (finish === "bone") {
+    return low
+      ? new THREE.MeshStandardMaterial({ color: "#f1e6d6", map: marbleTexture(), roughness: 0.25, metalness: 0.05 })
+      : new THREE.MeshPhysicalMaterial({
+          color: "#f1e6d6",
+          map: marbleTexture(),
+          roughness: 0.22,
+          clearcoat: 1,
+          clearcoatRoughness: 0.08,
+          sheen: 0.3,
+          sheenColor: new THREE.Color("#ffd9c4"),
+        });
+  }
+  return low
+    ? new THREE.MeshStandardMaterial({ color: "#3a0b0b", roughness: 0.28, metalness: 0.1 })
+    : new THREE.MeshPhysicalMaterial({
+        color: "#3a0b0b",
+        roughness: 0.3,
+        metalness: 0.05,
+        clearcoat: 1,
+        clearcoatRoughness: 0.05,
+      });
+}
+
 export function useFinish(finish: Finish) {
   return useMemo(() => {
-    if (finish === "bone") {
-      return new THREE.MeshPhysicalMaterial({
-        color: "#f1e6d6",
-        map: marbleTexture(),
-        roughness: 0.22,
-        clearcoat: 1,
-        clearcoatRoughness: 0.08,
-        sheen: 0.3,
-        sheenColor: new THREE.Color("#ffd9c4"),
-      });
+    let m = materialCache.get(finish);
+    if (!m) {
+      m = makeFinish(finish);
+      materialCache.set(finish, m);
     }
-    return new THREE.MeshPhysicalMaterial({
-      color: "#3a0b0b",
-      roughness: 0.3,
-      metalness: 0.05,
-      clearcoat: 1,
-      clearcoatRoughness: 0.05,
-    });
+    return m;
   }, [finish]);
 }
+
+/** Lathe geometry per piece kind, built once. */
+const geoCache = new Map<PieceKind, THREE.BufferGeometry>();
+function pieceGeometry(kind: PieceKind) {
+  let g = geoCache.get(kind);
+  if (!g) {
+    g = latheFromProfile(PROFILES[kind], getTier() === "low" ? 40 : 72);
+    geoCache.set(kind, g);
+  }
+  return g;
+}
+
+const queenBead = new THREE.SphereGeometry(0.055, 12, 10);
+const kingCollar = new THREE.CylinderGeometry(0.07, 0.12, 0.1, 20);
+const kingPost = new THREE.BoxGeometry(0.1, 0.42, 0.1);
+const kingBar = new THREE.BoxGeometry(0.3, 0.1, 0.1);
+const merlon = new THREE.BoxGeometry(0.13, 0.16, 0.26);
 
 export default function Piece({
   kind,
@@ -36,7 +75,7 @@ export default function Piece({
   ...props
 }: { kind: PieceKind; finish?: Finish } & JSX.IntrinsicElements["group"]) {
   const material = useFinish(finish);
-  const geometry = useMemo(() => latheFromProfile(PROFILES[kind]), [kind]);
+  const geometry = pieceGeometry(kind);
 
   return (
     <group {...props}>
@@ -45,22 +84,20 @@ export default function Piece({
         Array.from({ length: 9 }).map((_, i) => {
           const a = (i / 9) * Math.PI * 2;
           return (
-            <mesh key={i} position={[Math.cos(a) * 0.41, 2.31, Math.sin(a) * 0.41]} material={material} castShadow>
-              <sphereGeometry args={[0.055, 16, 16]} />
-            </mesh>
+            <mesh
+              key={i}
+              geometry={queenBead}
+              position={[Math.cos(a) * 0.41, 2.31, Math.sin(a) * 0.41]}
+              material={material}
+              castShadow
+            />
           );
         })}
       {kind === "king" && (
         <group position={[0, 2.62, 0]}>
-          <mesh material={material} position={[0, -0.16, 0]} castShadow>
-            <cylinderGeometry args={[0.07, 0.12, 0.1, 24]} />
-          </mesh>
-          <mesh material={material} castShadow>
-            <boxGeometry args={[0.1, 0.42, 0.1]} />
-          </mesh>
-          <mesh material={material} position={[0, 0.06, 0]} castShadow>
-            <boxGeometry args={[0.3, 0.1, 0.1]} />
-          </mesh>
+          <mesh geometry={kingCollar} material={material} position={[0, -0.16, 0]} castShadow />
+          <mesh geometry={kingPost} material={material} castShadow />
+          <mesh geometry={kingBar} material={material} position={[0, 0.06, 0]} castShadow />
         </group>
       )}
       {kind === "rook" && <Merlons material={material} y={1.52} />}
@@ -76,13 +113,12 @@ export function Merlons({ material, y = 0 }: { material: THREE.Material; y?: num
         return (
           <mesh
             key={i}
+            geometry={merlon}
             material={material}
             position={[Math.cos(a) * 0.4, y + 0.08, Math.sin(a) * 0.4]}
             rotation={[0, -a, 0]}
             castShadow
-          >
-            <boxGeometry args={[0.13, 0.16, 0.26]} />
-          </mesh>
+          />
         );
       })}
     </>

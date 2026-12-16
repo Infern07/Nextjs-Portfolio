@@ -133,6 +133,30 @@ export type BoardPiece = {
 
 export type ArchNode = { label: string; tech: string };
 
+/**
+ * The right-hand visual for each project. Every game gets a different kind so the
+ * section doesn't read as five copies of one template.
+ * All copy below is a draft: swap in the real milestones, decisions and media.
+ */
+export type Visual =
+  /** the real site, framed like a tournament broadcast. `video` (in /public) beats the live iframe if given */
+  | { kind: "broadcast"; video?: string; poster?: string; chapters: string[] }
+  /** an engine eval bar that swings through the key moments of the build */
+  | { kind: "eval"; moments: { move: string; glyph?: string; eval: number; title: string; note: string }[] }
+  /** a handwritten scoresheet: milestones as moves */
+  | { kind: "scoresheet"; event: string; black: string; moves: [string, string?][] }
+  /** drag between the starting position (the brief) and the finished site */
+  | {
+      kind: "beforeafter";
+      before: { label: string; img?: string; notes: string[] };
+      after: { label: string; img?: string; notes: string[] };
+    }
+  /** each tech decision as an opening-explorer row, with the line Jay played */
+  | {
+      kind: "explorer";
+      decisions: { question: string; options: { label: string; fit: number; picked?: boolean }[]; why: string }[];
+    };
+
 export type Line = {
   /** move played, in notation */
   san: string;
@@ -147,8 +171,9 @@ export type Line = {
   stack: string[];
   href?: string;
   linkLabel?: string;
-  /** how a request flows through the project, left to right */
+  /** how a request flows through the project, left to right (no longer rendered; kept for reference) */
   arch: ArchNode[];
+  visual: Visual;
   /** mini-board replay: start position, then moves played in a loop */
   board: { pieces: BoardPiece[]; moves: [Square, Square][]; threats?: Square[] };
 };
@@ -175,6 +200,12 @@ export const LINES: Line[] = [
       { label: "Vercel", tech: "edge CDN" },
       { label: "Visitor", tech: "any screen" },
     ],
+    visual: {
+      kind: "broadcast",
+      // drop a muted screen recording at public/projects/cocomo.mp4 and uncomment for a lighter page:
+      // video: "/projects/cocomo.mp4",
+      chapters: ["Cinematic hero", "Scroll-driven motion", "Editorial layout", "Every screen"],
+    },
     board: {
       pieces: [
         { id: "N", piece: "knight", color: "w", sq: "g5" },
@@ -210,6 +241,15 @@ export const LINES: Line[] = [
       { label: "AI insights", tech: "mood + support" },
       { label: "MongoDB", tech: "users, history" },
     ],
+    visual: {
+      kind: "eval",
+      moments: [
+        { move: "1. e4", eval: 0, title: "The brief", note: "A mental health platform, built against a hackathon clock." },
+        { move: "6. Nf3", eval: 0.7, title: "Anonymous chat", note: "Real-time rooms where nobody has to give a name." },
+        { move: "11. Qh5+", glyph: "!", eval: 1.6, title: "The fork", note: "AI insights on the same sessions: two problems hit with one move." },
+        { move: "18. —", eval: 2.1, title: "Demo shipped", note: "Node.js, MongoDB and a recorded walkthrough for the judges." },
+      ],
+    },
     board: {
       pieces: [
         { id: "Q", piece: "queen", color: "w", sq: "d1" },
@@ -240,6 +280,17 @@ export const LINES: Line[] = [
       { label: "MySQL", tech: "expense records" },
       { label: "Analytics", tech: "spending insights" },
     ],
+    visual: {
+      kind: "scoresheet",
+      event: "Expense Tracker",
+      black: "The brief",
+      moves: [
+        ["Google sign-in", "sessions"],
+        ["MySQL schema", "categories"],
+        ["add expense!", "edit · delete"],
+        ["spending charts!!", "Tailwind polish"],
+      ],
+    },
     board: {
       pieces: [
         { id: "B", piece: "bishop", color: "w", sq: "f1" },
@@ -269,6 +320,11 @@ export const LINES: Line[] = [
       { label: "Cart", tech: "client-side state" },
       { label: "Vercel", tech: "static hosting" },
     ],
+    visual: {
+      kind: "beforeafter",
+      before: { label: "Move 0 · the brief", notes: ["A catalogue of products", "Find things fast", "Buy without friction"] },
+      after: { label: "Rd1 · the build", notes: ["Search and filters", "Product cards", "A working cart"] },
+    },
     board: {
       pieces: [
         { id: "R", piece: "rook", color: "w", sq: "a1" },
@@ -297,6 +353,36 @@ export const LINES: Line[] = [
       { label: "State", tech: "reading status" },
       { label: "Device", tech: "one codebase" },
     ],
+    visual: {
+      kind: "explorer",
+      decisions: [
+        {
+          question: "Framework",
+          options: [
+            { label: "React Native", fit: 0.85, picked: true },
+            { label: "Flutter", fit: 0.55 },
+            { label: "Two native apps", fit: 0.25 },
+          ],
+          why: "One codebase for iOS and Android.",
+        },
+        {
+          question: "Language",
+          options: [
+            { label: "JavaScript", fit: 0.75, picked: true },
+            { label: "TypeScript", fit: 0.65 },
+          ],
+          why: "Fastest to move in for a small app.",
+        },
+        {
+          question: "Scope",
+          options: [
+            { label: "Library + progress", fit: 0.9, picked: true },
+            { label: "Social features", fit: 0.3 },
+          ],
+          why: "Small, steady moves: do two things well.",
+        },
+      ],
+    },
     board: {
       pieces: [
         { id: "P", piece: "pawn", color: "w", sq: "h2" },

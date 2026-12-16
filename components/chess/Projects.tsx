@@ -7,8 +7,7 @@ import { ArrowUpRight } from "lucide-react";
 import { LINES, type Line } from "@/lib/content";
 import { scrollToId } from "@/lib/store";
 import ReplayBoard from "./ReplayBoard";
-import ArchFlow from "./ArchFlow";
-import ArchBoard from "./ArchBoard";
+import ProjectVisual from "./visuals/ProjectVisual";
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -29,12 +28,15 @@ function GameCard({ line, i, active }: { line: Line; i: number; active: boolean 
         </span>
       </header>
 
-      <div className="mt-6 grid flex-1 gap-8 lg:grid-cols-[minmax(200px,240px)_minmax(0,1fr)] lg:gap-10">
+      {/* desktop: both columns hang from the same top line, so every game lines up the same way */}
+      <div className="mt-6 grid gap-8 lg:mt-[clamp(1rem,3vh,1.75rem)] lg:grid-cols-[280px_minmax(0,1fr)] lg:items-start lg:gap-12">
         <div className="flex flex-col">
-          <ReplayBoard {...line.board} playing={active} className="w-full max-w-[240px] lg:max-w-[min(240px,26vh)]" />
-          <div className="mt-3 font-mono text-sm text-check">{line.pgn}</div>
-          <h3 className="mt-4 font-serif text-5xl leading-[0.95]">{line.name}</h3>
-          <p className="mt-3 text-[15px] leading-relaxed text-bone/75">{line.summary}</p>
+          <ReplayBoard {...line.board} playing={active} className="w-full max-w-[240px] lg:max-w-[min(220px,24vh)]" />
+          <div className="mt-3 min-h-[1.25rem] font-mono text-sm text-check lg:truncate" title={line.pgn}>
+            {line.pgn}
+          </div>
+          <h3 className="mt-3 font-serif text-5xl leading-[0.95] lg:text-[clamp(2.25rem,5.5vh,3rem)]">{line.name}</h3>
+          <p className="mt-3 text-[15px] leading-relaxed text-bone/75 lg:text-[clamp(13px,1.8vh,15px)]">{line.summary}</p>
           <div className="mt-4 flex flex-wrap gap-2">
             {line.stack.map((s) => (
               <span key={s} className="notation border border-bone/20 px-2.5 py-1 text-dust">
@@ -54,14 +56,9 @@ function GameCard({ line, i, active }: { line: Line; i: number; active: boolean 
           )}
         </div>
 
-        <div className="flex min-w-0 flex-col justify-center">
-          {/* desktop: the architecture as an analysis board; phones: a simple vertical flow */}
-          <div className="hidden lg:block">
-            <ArchBoard nodes={line.arch} active={active} id={`g${i}`} />
-          </div>
-          <div className="lg:hidden">
-            <ArchFlow nodes={line.arch} active={active} />
-          </div>
+        {/* each game gets its own kind of visual (broadcast, eval bar, scoresheet, before/after, explorer) */}
+        <div className="min-w-0">
+          <ProjectVisual line={line} active={active} />
         </div>
       </div>
     </article>
@@ -164,7 +161,7 @@ export default function Projects() {
           <div
             key={line.name}
             data-card
-            className="shrink-0 lg:h-full lg:w-[min(1240px,88vw)] lg:border-l lg:border-bone/10 lg:px-12 lg:pb-8 lg:pt-[112px]"
+            className="shrink-0 lg:h-full lg:w-[min(1240px,88vw)] lg:overflow-hidden lg:border-l lg:border-bone/10 lg:px-12 lg:pb-8 lg:pt-[124px]"
           >
             <GameCard line={line} i={i} active={active === i} />
           </div>

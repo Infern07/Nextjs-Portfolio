@@ -1,7 +1,7 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { gsap } from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { SHOWROOM_STOPS } from "@/lib/content";
@@ -22,7 +22,18 @@ export default function Showroom() {
   const stops = useRef<(HTMLDivElement | null)[]>([]);
   const moves = useRef<(HTMLLIElement | null)[]>([]);
   const bar = useRef<HTMLDivElement>(null);
-  const active = useInView(stage, "0px");
+  const inView = useInView(stage, "0px");
+  // The intro covers the hero for ~5s. The scene renders only until its shaders are warm,
+  // then sleeps so the GPU and main thread are free for the intro, and wakes at hand-over.
+  const [introDone, setIntroDone] = useState(false);
+  const [warm, setWarm] = useState(false);
+  useEffect(() => {
+    if (scrollState.introDone) return setIntroDone(true);
+    const on = () => setIntroDone(true);
+    window.addEventListener(INTRO_DONE, on, { once: true });
+    return () => window.removeEventListener(INTRO_DONE, on);
+  }, []);
+  const active = inView && (introDone || !warm);
 
   useEffect(() => {
     const n = SHOWROOM_STOPS.length;
@@ -79,7 +90,7 @@ export default function Showroom() {
     <section id="top" ref={section} className="relative" style={{ height: `${SHOWROOM_STOPS.length * 100 + 40}vh` }}>
       <div ref={stage} className="sticky top-0 h-[100svh] overflow-hidden">
         <div className="absolute inset-0">
-          <ShowroomScene active={active} />
+          <ShowroomScene active={active} onReady={() => setWarm(true)} />
         </div>
 
         {/* vignette so type always reads */}

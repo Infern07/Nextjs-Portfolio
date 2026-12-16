@@ -14,6 +14,8 @@ export const scrollState = {
   /** 0 → 1, tweened by the intro when it hands over to the hero */
   reveal: 0,
   introDone: false,
+  /** true once the hero's WebGL scene has compiled and drawn its first frame */
+  sceneReady: false,
 };
 
 let lenis: Lenis | null = null;
